@@ -177,19 +177,20 @@ static int cmd_bkit_test_rtc_set(const struct shell *sh, size_t argc, char **arg
  */
 static int cmd_bkit_test_spi1(const struct shell *sh, size_t argc, char **argv)
 {
-	uint8_t pattern[4] = { 0x88U, 0x88U, 0x88U, 0x88U };
+	/* 0x01 = sáng đủ 7 đoạn '8' (tắt dấu chấm dp ở bit 0) theo sơ đồ U15 BKIT ARM4 */
+	uint8_t pattern[4] = { 0x01U, 0x01U, 0x01U, 0x01U };
 
 	if (argc >= 2) {
 		uint8_t val = (uint8_t)strtoul(argv[1], NULL, 16);
 		memset(pattern, val, sizeof(pattern));
 	}
 
-	int err_seg = bsp_spi_7seg_write_raw(pattern);
+	bsp_spi_7seg_hold_test_pattern(pattern, 1500U);
 	int key = -1;
 	uint8_t rx[2] = { 0 };
 	int err_key = bsp_spi_keypad_scan(&key, rx);
 
-	shell_print(sh, "SPI1 7-Seg write err=%d (pattern=0x%02X)", err_seg, pattern[0]);
+	shell_print(sh, "SPI1 7-Seg pattern=0x%02X held for 1500 ms across 4 digits", pattern[0]);
 	shell_print(sh, "SPI1 Keypad scan err=%d raw=[0x%02X, 0x%02X] key=%d",
 		    err_key, rx[0], rx[1], key);
 	return 0;
@@ -257,27 +258,13 @@ static int cmd_bkit_test_lcd(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argv);
 
 	shell_print(sh, "Testing ILI9341 FSMC 16-bit TFT-LCD (240x320)...");
-	int err = bsp_tft_lcd_init();
+	int err = bsp_tft_lcd_run_self_test(1800U);
 	if (err < 0) {
-		shell_error(sh, "LCD init failed (%d)", err);
+		shell_error(sh, "LCD self-test failed (%d)", err);
 		return err;
 	}
 
-	/* Vẽ các thanh màu kiểm tra RGB565 */
-	bsp_tft_lcd_fill_rect(10, 25, 220, 25, LCD_COLOR_RED);
-	bsp_tft_lcd_fill_rect(10, 55, 220, 25, LCD_COLOR_GREEN);
-	bsp_tft_lcd_fill_rect(10, 85, 220, 25, LCD_COLOR_CYAN);
-	bsp_tft_lcd_fill_rect(10, 115, 220, 25, LCD_COLOR_YELLOW);
-
-	bsp_tft_lcd_draw_string(20, 33, "TEST: RED COLOR OK", LCD_COLOR_WHITE, LCD_COLOR_RED);
-	bsp_tft_lcd_draw_string(20, 63, "TEST: GREEN COLOR OK", LCD_COLOR_BLACK, LCD_COLOR_GREEN);
-	bsp_tft_lcd_draw_string(20, 93, "TEST: CYAN COLOR OK", LCD_COLOR_BLACK, LCD_COLOR_CYAN);
-	bsp_tft_lcd_draw_string(20, 123, "TEST: YELLOW COLOR OK", LCD_COLOR_BLACK, LCD_COLOR_YELLOW);
-
-	bsp_tft_lcd_draw_big_digit(108, 160, '7', LCD_COLOR_YELLOW, LCD_COLOR_NAVY);
-	bsp_tft_lcd_draw_string(50, 210, "BKIT TFT-LCD: PASS", LCD_COLOR_GREEN, LCD_COLOR_NAVY);
-
-	shell_print(sh, "TFT-LCD self-test passed: test patterns rendered successfully!");
+	shell_print(sh, "TFT-LCD self-test PASS (holding color bars for 1800 ms, then auto-restoring Dashboard)!");
 	return 0;
 }
 

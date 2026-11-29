@@ -73,9 +73,20 @@ bool bsp_tft_lcd_is_ready(void);
 void bsp_tft_lcd_set_backlight(uint8_t brightness_pct);
 
 /**
- * @brief Xóa toàn bộ màn hình bằng một màu đơn sắc.
+ * @brief Xóa toàn bộ màn hình bằng một màu đơn sắc và đánh dấu vẽ lại toàn bộ khung nền.
  */
 void bsp_tft_lcd_clear(uint16_t color);
+
+/**
+ * @brief Đánh dấu làm mới lại toàn bộ bố cục Dashboard ở khung hình kế tiếp (dùng sau `bkit test lcd`).
+ */
+void bsp_tft_lcd_invalidate(void);
+
+/**
+ * @brief Chạy bài kiểm tra dải màu RGB565 an toàn đa luồng và giữ hiển thị trong @p hold_ms mili-giây,
+ *        sau đó tự động khôi phục lại toàn bộ Dashboard thang máy không để lại vệt màu cũ.
+ */
+int bsp_tft_lcd_run_self_test(uint32_t hold_ms);
 
 /* --- Các hàm vẽ nguyên thủy (Graphics Primitives) --- */
 void bsp_tft_lcd_draw_pixel(int x, int y, uint16_t color);
