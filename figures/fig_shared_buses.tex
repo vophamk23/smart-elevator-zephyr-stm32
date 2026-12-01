@@ -1,8 +1,8 @@
-\resizebox{\textwidth}{!}{%
+\resizebox{1.0\textwidth}{!}{%
 \begin{tikzpicture}
     % ==================== NUA TRAI: SHARED SPI1 ====================
     \draw[draw=black!55, dashed, fill=black!2, line width=0.6pt] (-0.3, -4.55) rectangle (9.05, 3.65);
-    \node[font=\footnotesize\bfseries, text=tablehead, anchor=west] at (-0.1, 3.30) {(a) Kiến trúc Bus \texttt{SPI1} Dùng chung (1 MHz)};
+    \node[font=\footnotesize\bfseries, text=tablehead, anchor=west] at (-0.1, 3.30) {(a) Kiến trúc Bus \texttt{SPI1} Dùng chung (2 MHz)};
 
     % MCU SPI1 Master
     \node[acadmcu, text width=2.55cm, minimum height=4.8cm] (mcu_spi) at (1.30, -0.20)
@@ -16,7 +16,7 @@
         {\textbf{2 $\times$ IC \texttt{74HC595}}\\[-1pt]
          {\tiny Ghi dịch SIPO (16-bit)}\\[-1pt]
          {\tiny $\rightarrow$ \textbf{4 LED 7 đoạn Anode chung}}\\[-1pt]
-         {\tiny Hiển thị \texttt{UP/dn}, \texttt{FE}, \texttt{Err} @ 100 Hz}};
+         {\tiny Quét 500 Hz (\texttt{OP/CL/Ob/UP/dn/FE})}};
 
     % 2x 74HC165 + Ma tran 16 phim
     \node[acadbox, text width=3.10cm, minimum height=1.85cm] (hc165) at (7.20, -1.95)

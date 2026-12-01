@@ -84,8 +84,8 @@
 }
 \usepackage[most]{tcolorbox}
 
-\captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=4pt,aboveskip=6pt}
-\captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=4pt,aboveskip=6pt}
+\captionsetup[figure]{labelfont={small,bf},textfont={small,it},justification=centering,singlelinecheck=false,belowskip=4pt,aboveskip=6pt}
+\captionsetup[table]{labelfont={small,bf},textfont={small,it},justification=centering,singlelinecheck=false,position=bottom,belowskip=4pt,aboveskip=6pt}
 
 % --- CẤU HÌNH BẢNG BIỂU CHUYÊN NGHIỆP (KHÔNG BAO GIỜ LỐ LỀ) ---
 \definecolor{tablehead}{RGB}{21, 56, 96}
@@ -143,7 +143,7 @@
 \newcommand{\TenDeTai}{HỆ THỐNG ĐIỀU KHIỂN THANG MÁY 7 TẦNG AN TOÀN THỜI GIAN THỰC TRÊN ZEPHYR RTOS, CAN BUS VÀ KIỂM THỬ HIL}
 \newcommand{\LopMonHoc}{L01}
 \newcommand{\HocKy}{HK261}
-\newcommand{\NgayNop}{01/12/2026}
+\newcommand{\NgayNop}{02/12/2026}
 \newcommand{\GVHD}{Thầy Nguyễn Hòa Hưng}
 
 % --- TIÊU ĐỀ TRANG VÀ CHÂN TRANG (FANCYHDR CHO ARTICLE) ---
@@ -193,13 +193,13 @@
       \end{tabular}%
     }%
   }
-  \fancyhead[R]{%
-    \raisebox{7pt}{%
-      \begin{varwidth}[c]{80mm}\raggedleft
-        \fontsize{8pt}{11pt}\selectfont \nouppercase{\leftmark}
-      \end{varwidth}%
-    }%
-  }
+  % \fancyhead[R]{%
+  %   \raisebox{7pt}{%
+  %     \begin{varwidth}[c]{80mm}\raggedleft
+  %       \fontsize{8pt}{11pt}\selectfont \nouppercase{\leftmark}
+  %     \end{varwidth}%
+  %   }%
+  % }
   \fancyfoot{}
   \fancyfoot[L]{\scriptsize \TenMonHoc\\ Năm học: 2026 - 2027}
   \fancyfoot[R]{\scriptsize Trang {\thepage}/\pageref{LastPage}}

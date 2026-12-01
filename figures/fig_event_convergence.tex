@@ -1,4 +1,4 @@
-\resizebox{\textwidth}{!}{%
+\resizebox{1.0\textwidth}{!}{%
 \begin{tikzpicture}
     % === COT 1: 2 NHANH SU KIEN ===
     \node[acadbox, text width=4.35cm, minimum height=2.25cm] (SRC1) at (2.25, 1.60)
@@ -6,15 +6,15 @@
          \rule{4.0cm}{0.3pt}\\[1pt]
          {\tiny $\bullet$ Hơ nóng \texttt{LM35 (PC2)} $\ge 55.0^\circ\text{C}$\\
          $\bullet$ Vặn biến trở \texttt{VR1 (PC1)} $\ge 800\text{ kg}$\\
-         $\bullet$ Ngắt cứng \texttt{X0(PA6)} / \texttt{X1(PA7)}\\
-         $\bullet$ Phím ma trận 4$\times$4 (\texttt{PD3}) \texttt{0..15}}};
+         $\bullet$ Ngắt \texttt{X0/X1} \& Rèm quang \texttt{LDR (PC0)}\\
+         $\bullet$ 16 Phím in lụa 4$\times$4 (\texttt{PD3})}};
 
     \node[acadbox, text width=4.35cm, minimum height=2.25cm] (SRC2) at (2.25, -1.60)
         {\textbf{NHÁNH TIÊM LỖI HIL / CLI}\\[-1pt]
          \rule{4.0cm}{0.3pt}\\[1pt]
-         {\tiny $\bullet$ Nút \textit{Inject Fire / Overload} (PC)\\
-         $\bullet$ Nút \textit{Obstruct X0 / E-Stop X1} (PC)\\
-         $\bullet$ Lệnh \texttt{elev fault <fire|estop|...>}\\
+         {\tiny $\bullet$ Nút tiêm lỗi \& Thanh trượt \texttt{PC Twin}\\
+         $\bullet$ Lệnh \texttt{elev sensor <load|temp>}\\
+         $\bullet$ Lệnh \texttt{elev fault <fire|overload|...>}\\
          $\bullet$ Khung mạng \texttt{CAN 0x080 / 0x10x}}};
 
     % === COT 2: DIEM HOI TU ===
@@ -49,10 +49,10 @@
     \node[acadbox, text width=2.95cm, minimum height=3.9cm] (ACT) at (18.25, 0)
         {\textbf{CƠ CHẤP HÀNH}\\[-1pt]\textbf{\& HỘP ĐEN}\\[-1pt]
          \rule{2.6cm}{0.3pt}\\[2pt]
-         {\tiny $\bullet$ Rơ-le \texttt{Y0 (PE5)} Lên\\
-         $\bullet$ Rơ-le \texttt{Y1 (PE6)} Xuống\\
+         {\tiny $\bullet$ Rơ-le \texttt{Y0 (PE5)} / \texttt{Y1 (PE6)}\\
          $\bullet$ Còi xung \texttt{PF8} PWM\\
-         $\bullet$ LED 7 đoạn \texttt{SPI1}\\
+         $\bullet$ TFT-LCD \texttt{FSMC} 16-bit\\
+         $\bullet$ 4 LED 7 đoạn \texttt{SPI1}\\
          $\bullet$ Hộp đen \texttt{AT24C512}\\
          $\bullet$ Gói JSON \texttt{\$TWIN}}};
 

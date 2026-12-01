@@ -2,12 +2,12 @@
 \section{THIẾT KẾ VÀ HIỆN THỰC FIRMWARE}
 
 \subsection{Tổ chức Mã nguồn theo Kiến trúc Phân lớp Mô-đun}
-Để tách biệt rõ ràng giữa thuật toán điều khiển và thao tác thanh ghi phần cứng, 13 tệp mã nguồn C trong thư mục \texttt{smart\_elevator\_zephyr/} được phân chia thành 4 tầng chức năng độc lập, thuận tiện cho bảo trì và kiểm thử từng phân hệ trên Zephyr Shell (Bảng~\ref{tab:modules}):
+Để tách biệt rõ ràng giữa thuật toán điều khiển và thao tác thanh ghi phần cứng, 14 tệp mã nguồn C trong thư mục \texttt{smart\_elevator\_zephyr/} được phân chia thành 4 tầng chức năng độc lập, thuận tiện cho bảo trì và kiểm thử từng phân hệ trên Zephyr Shell (Bảng~\ref{tab:modules}):
 \begin{itemize}[nosep]
-    \item \textbf{Tầng Hỗ trợ Bo mạch (\texttt{src/bsp/}):} Đóng gói toàn bộ thao tác thanh ghi và driver thiết bị Zephyr của 6 nhóm ngoại vi vật lý trên bo mạch BKIT ARM4; cung cấp các hàm API an toàn luồng (\textit{thread-safe}) lên tầng trên.
+    \item \textbf{Tầng Hỗ trợ Bo mạch (\texttt{src/bsp/}):} Đóng gói toàn bộ thao tác thanh ghi và driver thiết bị Zephyr của 7 nhóm ngoại vi vật lý trên bo mạch BKIT ARM4 (gồm cả màn hình màu \textbf{TFT-LCD \texttt{ILI9341} FSMC 16-bit}); cung cấp các hàm API an toàn luồng (\textit{thread-safe}) lên tầng trên.
     \item \textbf{Tầng Logic Cốt lõi (\texttt{src/core/}):} Chứa Máy trạng thái phân cấp 9 trạng thái (\texttt{elevator\_hsm.c}) và bộ lập lịch hai chiều \texttt{SCAN/LOOK} (\texttt{elevator\_scheduler.c}), được thiết kế hoàn toàn độc lập với phần cứng để kiểm chứng logic xác định (\textit{deterministic}).
     \item \textbf{Tầng Truyền thông Phân tán (\texttt{src/comms/}):} Đảm nhiệm giao thức mạng \texttt{CAN1 500 kbps} (\texttt{can\_bus.c}) và đóng gói luồng dữ liệu JSON \texttt{\$TWIN} (\texttt{twin\_telemetry.c}) gửi lên máy tính.
-    \item \textbf{Tầng Giao diện Dòng lệnh (\texttt{src/cli/}):} Cung cấp hai bộ lệnh Shell tương tác qua cổng \texttt{USART1 RS232} gồm \texttt{elev *} (vận hành \& tiêm lỗi HIL) và \texttt{bkit *} (chẩn đoán phần cứng). Mỗi mô-đun đăng ký một định danh \texttt{LOG\_MODULE\_REGISTER} riêng để kỹ sư bật/tắt log từng phân hệ ngay khi hệ thống đang chạy.
+    \item \textbf{Tầng Giao diện Dòng lệnh (\texttt{src/cli/}):} Cung cấp hai bộ lệnh Shell tương tác qua cổng \texttt{USART1 RS232} gồm \texttt{elev *} (vận hành \& tiêm lỗi HIL) và \texttt{bkit test *} / \texttt{bkit stats} (chẩn đoán phần cứng). Mỗi mô-đun đăng ký một định danh \texttt{LOG\_MODULE\_REGISTER} riêng để kỹ sư bật/tắt log từng phân hệ ngay khi hệ thống đang chạy.
 \end{itemize}
 
 \begingroup
@@ -16,7 +16,6 @@
 \fontsize{8.2}{10.5}\selectfont
 \arrayrulecolor{tableborder}%
 \begin{xltabular}{\textwidth}{|L{2.2cm}|L{3.3cm}|Y|C{1.8cm}|}
-\caption{Cấu trúc phân lớp 13 mô-đun mã nguồn C và định danh gỡ lỗi (\texttt{LOG\_MODULE\_\allowbreak REGISTER})}\label{tab:modules}\\
 \hline
 \rowcolor{tablehead}
 \thcell{Phân lớp} & \thcell{Tệp mã nguồn (.c)} & \thcell{Chức năng kỹ thuật chính} & \thcell{Log Tag} \\
@@ -30,8 +29,9 @@
 \hline
 \endfoot
 \hline
+\caption{Cấu trúc phân lớp 14 mô-đun mã nguồn C và định danh gỡ lỗi (\texttt{LOG\_MODULE\_\allowbreak REGISTER})}\label{tab:modules}\\
 \endlastfoot
-\textbf{Ứng dụng} & \texttt{src/main.c} & Khởi tạo hệ thống, 5 \texttt{k\_timer} ISR \& 7 luồng RTOS tĩnh hướng sự kiện. & \texttt{app\_main} \\
+\textbf{Ứng dụng} & \texttt{src/main.c} & Khởi tạo hệ thống, các \texttt{k\_timer} ISR \& 7 luồng RTOS tĩnh hướng sự kiện. & \texttt{app\_main} \\
 \hline
 \rowcolor{roweven}
 \textbf{BSP Layer} & \texttt{bsp\_gpio\_exti.c} & Điều khiển \texttt{PE4..PE6}, khóa liên động motor, ngắt EXTI \texttt{X0/X1} (\texttt{DWT}). & \texttt{bsp\_gpio} \\
@@ -39,29 +39,32 @@
 \textbf{BSP Layer} & \texttt{bsp\_pwm\_buzzer.c} & Còi PWM \texttt{PF8} (\texttt{TIM13\_CH1}), bảng tra mẫu âm Flash + \texttt{k\_mutex}. & \texttt{bsp\_pwm} \\
 \hline
 \rowcolor{roweven}
-\textbf{BSP Layer} & \texttt{bsp\_adc\_sensors.c} & Đọc ADC1 5 kênh (\texttt{PC2 LM35}, tải \texttt{VR1}, quang trở, áp, dòng). & \texttt{bsp\_adc} \\
+\textbf{BSP Layer} & \texttt{bsp\_adc\_sensors.c} & Đọc ADC1 5 kênh (\texttt{LM35}, \texttt{VR1}, rèm quang \texttt{LDR}, áp, dòng) \& HIL override. & \texttt{bsp\_adc} \\
 \hline
-\textbf{BSP Layer} & \texttt{bsp\_spi\_hmi.c} & Shared \texttt{SPI1} (4 LED 7 đoạn \texttt{PG6}, 16 phím \texttt{PD3}) \& \texttt{SPI2 W25Q64}. & \texttt{bsp\_spi} \\
+\textbf{BSP Layer} & \texttt{bsp\_spi\_hmi.c} & Shared \texttt{SPI1} 2~MHz (7-Seg \texttt{500~Hz PG6}, 16 phím \texttt{PD3}) \& \texttt{SPI2 W25Q64}. & \texttt{bsp\_spi} \\
 \hline
 \rowcolor{roweven}
+\textbf{BSP Layer} & \texttt{bsp\_tft\_lcd.c} & Màn hình màu \texttt{ILI9341} ($240\times 320$, \texttt{FSMC 16-bit}, cô lập \texttt{PG10}, Mutex). & \texttt{bsp\_lcd} \\
+\hline
 \textbf{BSP Layer} & \texttt{bsp\_i2c\_storage.c} & Shared \texttt{I2C1}: đồng hồ \texttt{DS3231} \& hộp đen \texttt{AT24C512} (\texttt{CRC16/32}). & \texttt{bsp\_i2c} \\
 \hline
-\textbf{BSP Layer} & \texttt{bsp\_watchdog.c} & \texttt{IWDG} 2500~ms, đọc nguyên nhân reset \texttt{HWINFO}, giám sát đa luồng. & \texttt{bsp\_wdt} \\
-\hline
 \rowcolor{roweven}
+\textbf{BSP Layer} & \texttt{bsp\_watchdog.c} & \texttt{IWDG} 2500~ms, \texttt{DBGMCU} hỗ trợ nạp SWD, \texttt{HWINFO}, giám sát 4 luồng. & \texttt{bsp\_wdt} \\
+\hline
 \textbf{Core Layer} & \texttt{elevator\_scheduler.c} & Bộ lập lịch hai chiều SCAN/LOOK dùng mặt nạ bit 7 tầng $O(1)$. & \texttt{elev\_sched} \\
 \hline
-\textbf{Core Layer} & \texttt{elevator\_hsm.c} & HSM 9 trạng thái, chu kỳ 100~ms, bộ đếm \texttt{atomic\_t} \& ma trận V-Model. & \texttt{elev\_hsm} \\
-\hline
 \rowcolor{roweven}
+\textbf{Core Layer} & \texttt{elevator\_hsm.c} & HSM 9 trạng thái (cửa 3.5~s), bộ đếm \texttt{atomic\_t} \& ma trận V-Model $9\times 9$. & \texttt{elev\_hsm} \\
+\hline
 \textbf{Comms Layer} & \texttt{can\_bus.c} & CAN1 500~kbps (\texttt{tx\_cb}, \texttt{RTR}), 3 HW filter, role \texttt{CABIN/HALL}, Fail-Safe. & \texttt{can\_bus} \\
 \hline
-\textbf{Comms Layer} & \texttt{twin\_telemetry.c} & Đóng gói và truyền khung JSON \texttt{\$TWIN} chu kỳ 200~ms qua \texttt{USART1}. & \texttt{twin\_tx} \\
+\rowcolor{roweven}
+\textbf{Comms Layer} & \texttt{twin\_telemetry.c} & Đóng gói nguyên tử (\texttt{k\_sched\_lock}) JSON \texttt{\$TWIN} mỗi 200~ms qua \texttt{USART1}. & \texttt{twin\_tx} \\
+\hline
+\textbf{CLI Layer} & \texttt{cli\_elev.c} & Lệnh \texttt{elev}: \texttt{status}, \texttt{call}, \texttt{door}, \texttt{fault}, \texttt{sensor}, \texttt{mode/role}, \texttt{coverage}, \texttt{log}. & \texttt{cli\_elev} \\
 \hline
 \rowcolor{roweven}
-\textbf{CLI Layer} & \texttt{cli\_elev.c} & Lệnh \texttt{elev}: \texttt{status}, \texttt{call}, \texttt{door}, \texttt{fault}, \texttt{role}, \texttt{coverage}, \texttt{log}. & \texttt{cli\_elev} \\
-\hline
-\textbf{CLI Layer} & \texttt{cli\_bkit\_test.c} & Lệnh \texttt{bkit}: chẩn đoán ngoại vi (\texttt{adc}, \texttt{io}, \texttt{7seg}, \texttt{key}, \texttt{rtc}, \texttt{canping}). & \texttt{cli\_bkit} \\
+\textbf{CLI Layer} & \texttt{cli\_bkit\_test.c} & Lệnh \texttt{bkit test <gpio|pwm|adc|i2c|spi1|spi2|can|lcd|wdt\_hang>} \& \texttt{bkit stats}. & \texttt{cli\_bkit} \\
 \end{xltabular}
 \endgroup
 
@@ -75,24 +78,24 @@
     \end{itemize}
     \item \textbf{Kỷ luật ngắt tối giản không chặn (\textit{Non-Blocking Minimal ISR}):}
     \begin{itemize}[nosep]
-        \item Trong ngữ cảnh ngắt ngoài (\texttt{exti\_x0\_handler}, \texttt{exti\_x1\_handler}), 5 bộ định thời \texttt{K\_TIMER\_DEFINE} (\texttt{g\_safety\_timer}, \texttt{g\_hsm\_tick\_timer}, \texttt{g\_can\_hb\_timer}, \texttt{g\_hmi\_timer}, \texttt{g\_wdt\_timer}) và callback phát CAN (\texttt{can\_tx\_done\_cb}), mã ngắt chỉ thực hiện ba việc tức thời: chụp bộ đếm chu kỳ phần cứng \texttt{k\_cycle\_get\_32()} trước khâu lọc rung \texttt{40~ms}, tăng biến nguyên tử \texttt{atomic\_t} và đánh thức luồng qua \texttt{k\_sem\_give()} hoặc \texttt{k\_msgq\_put(..., K\_NO\_WAIT)}.
+        \item Trong ngữ cảnh ngắt ngoài (\texttt{exti\_x0\_handler}, \texttt{exti\_x1\_handler}), 6 bộ định thời \texttt{K\_TIMER\_DEFINE} (\texttt{g\_safety\_timer} \texttt{50~ms}, \texttt{g\_hsm\_tick\_timer} \texttt{100~ms}, \texttt{g\_can\_\allowbreak hb\_timer} \texttt{250~ms}, \texttt{g\_hmi\_timer} \texttt{10~ms}, \texttt{g\_wdt\_timer} \texttt{100~ms} và \texttt{g\_seg7\_\allowbreak scan\_timer} \texttt{2~ms} trong \texttt{bsp\_spi\_hmi.c}) cùng callback phát CAN (\texttt{can\_tx\_done\_cb}), mã ngắt chỉ thực hiện ba việc tức thời: chụp bộ đếm chu kỳ phần cứng \texttt{k\_cycle\_get\_32()} trước khâu lọc rung \texttt{40~ms}, tăng biến nguyên tử \texttt{atomic\_t} và đánh thức luồng qua \texttt{k\_sem\_give()} hoặc \texttt{k\_msgq\_put(..., K\_NO\_WAIT)}.
         \item Tuyệt đối cấm gọi \texttt{LOG\_*} đồng bộ, khóa \texttt{k\_mutex} hay giao tiếp \texttt{SPI/I2C} bên trong ISR; cấu hình \texttt{CONFIG\_LOG\_MODE\_DEFERRED} đẩy việc in log về tác vụ nền để giữ thời gian chiếm dụng ngắt ngắn nhất.
     \end{itemize}
     \item \textbf{Phân cấp ưu tiên tiền chiếm theo thời hạn (\textit{Deadline-Monotonic Priority 2..8}):}
     \begin{itemize}[nosep]
-        \item Độ ưu tiên phản ánh trực tiếp thời hạn đáp ứng: \texttt{t1\_safety} (mức \textbf{2}) đáp ứng tức thời ngắt \texttt{X0/X1} và lấy mẫu 5 kênh \texttt{ADC1} (\texttt{100~ms}); \texttt{t2\_fsm} (mức \textbf{3}) điều hành HSM 9 trạng thái; cụm 3 luồng \texttt{t3\_can\_rx/tx/wdt} (mức \textbf{4}) tách rời thu/phát/giám sát mất kết nối \texttt{2000~ms} tránh chặn chéo; \texttt{t4\_hmi} (mức \textbf{5}) quét 4 LED 7 đoạn (\texttt{100~Hz}), 16 phím (\texttt{50~ms}), còi \texttt{PF8} và đèn \texttt{PE4}.
-        \item Riêng \texttt{t5\_wdt} giữ mức ưu tiên thấp nhất (\textbf{8}) để quét check-in 4 luồng giám sát (\texttt{t1\_safety}, \texttt{t2\_fsm}, \texttt{t3\_can\_tx}, \texttt{t4\_hmi}) qua khóa spinlock nhẹ \texttt{g\_wdt\_lock} (ngưỡng treo \texttt{1500~ms}) trước khi nạp \texttt{IWDG} (\texttt{2500~ms}), đồng thời xuất JSON \texttt{\$TWIN} mỗi \texttt{200~ms} mà không làm trễ luồng an toàn.
+        \item Độ ưu tiên phản ánh trực tiếp thời hạn đáp ứng: \texttt{t1\_safety} (mức \textbf{2}) đáp ứng tức thời ngắt \texttt{X0/X1} và lấy mẫu 5 kênh \texttt{ADC1} + rèm quang \texttt{LDR} mỗi \texttt{50~ms}; \texttt{t2\_fsm} (mức \textbf{3}) điều hành HSM 9 trạng thái; cụm 3 luồng \texttt{t3\_can\_rx/tx/wdt} (mức \textbf{4}) tách rời thu/phát/giám sát mất kết nối \texttt{2000~ms} tránh chặn chéo; \texttt{t4\_hmi} (mức \textbf{5}, Stack \texttt{4096~B}) vẽ màn hình màu \textbf{TFT-LCD \texttt{ILI9341} FSMC} (\texttt{100~ms}), cập nhật bộ đệm 4 LED 7 đoạn (quét nền \texttt{500~Hz}), quét 16 phím (\texttt{30~ms}), còi \texttt{PF8} và đèn \texttt{PE4}.
+        \item Riêng \texttt{t5\_wdt} giữ mức ưu tiên thấp nhất (\textbf{8}) để quét check-in 4 luồng giám sát (\texttt{t1\_safety}, \texttt{t2\_fsm}, \texttt{t3\_can\_tx}, \texttt{t4\_hmi}) qua khóa spinlock nhẹ \texttt{g\_wdt\_lock} (ngưỡng treo \texttt{1500~ms}) trước khi nạp \texttt{IWDG} (\texttt{2500~ms}), đồng thời đóng gói nguyên tử (\texttt{k\_sched\_lock}) xuất JSON \texttt{\$TWIN} mỗi \texttt{200~ms} mà không làm trễ luồng an toàn.
     \end{itemize}
     \item \textbf{Đồng bộ đa lớp \& Chống đảo ngược độ ưu tiên (\textit{Priority Inheritance}):}
     \begin{itemize}[nosep]
-        \item \textit{Trên bus vật lý dùng chung:} \texttt{g\_spi1\_bus\_mutex} tuần tự hóa giao dịch \texttt{SPI1} (LED \texttt{74HC595} và phím \texttt{74HC165}), còn \texttt{g\_i2c1\_bus\_mutex} bảo vệ cặp thiết bị \texttt{DS3231}/\texttt{AT24C512} trên \texttt{I2C1} giữa \texttt{t2\_fsm} (mức 3), \texttt{t3\_can\_tx} (mức 4) cùng giao diện \texttt{Shell CLI}.
+        \item \textit{Trên bus vật lý dùng chung:} \texttt{g\_spi1\_bus\_mutex} tuần tự hóa giao dịch \texttt{SPI1} (LED \texttt{74HC595} và phím \texttt{74HC165}), \texttt{g\_lcd\_bus\_mutex} bảo vệ bus \texttt{FSMC 16-bit} khi chuyển giữa dashboard và tự kiểm tra \texttt{bkit test lcd}, còn \texttt{g\_i2c1\_bus\_mutex} bảo vệ cặp thiết bị \texttt{DS3231}/\texttt{AT24C512} trên \texttt{I2C1} giữa \texttt{t2\_fsm} (mức 3), \texttt{t3\_can\_tx} (mức 4) cùng giao diện \texttt{Shell CLI}.
         \item \textit{Trên dữ liệu trạng thái chia sẻ:} \texttt{g\_hsm\_state\_mutex}, \texttt{g\_can\_state\_mutex} và \texttt{g\_buzzer\_mutex} bảo đảm nhất quán ảnh chụp giữa luồng điều khiển ưu tiên cao với tác vụ xuất telemetry \texttt{t5\_wdt} (mức 8). Nhờ cơ chế \textit{Priority Inheritance} của \texttt{k\_mutex}, nhân Zephyr tự nâng tạm độ ưu tiên của luồng giữ khóa lên ngang mức luồng chờ ưu tiên cao để hoàn tất giao dịch và nhả khóa ngay lập tức.
     \end{itemize}
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\input{figures/fig_rtos_arch}
+\includegraphics[width=1.0\textwidth]{image/fig_rtos_arch.png}
 \caption{Kiến trúc 7 luồng RTOS tĩnh hướng sự kiện, ngắt cứng (ISR), hàng đợi \texttt{k\_msgq} và đồng bộ hóa \texttt{k\_mutex}}
 \label{fig:rtos_arch}
 \end{figure}
@@ -103,7 +106,6 @@
 \fontsize{8.1}{10.4}\selectfont
 \arrayrulecolor{tableborder}%
 \begin{xltabular}{\textwidth}{|L{2.1cm}|C{1.4cm}|C{1.4cm}|Y|L{3.7cm}|}
-\caption{Đặc tả 7 luồng thời gian thực tĩnh hướng sự kiện trong \texttt{src/main.c}}\label{tab:threads}\\
 \hline
 \rowcolor{tablehead}
 \thcell{Tên Thread} & \thcell{Ưu tiên} & \thcell{Stack} & \thcell{Nhiệm vụ kỹ thuật chính} & \thcell{Đối tượng đồng bộ / ISR} \\
@@ -117,11 +119,12 @@
 \hline
 \endfoot
 \hline
+\caption{Đặc tả 7 luồng thời gian thực tĩnh hướng sự kiện trong \texttt{src/main.c}}\label{tab:threads}\\
 \endlastfoot
-\texttt{t1\_safety} & 2 (Cao) & 1536~B & Đáp ứng ngắt EXTI \texttt{X0/X1}; đọc ADC1 5 kênh kèm lọc Hysteresis (\texttt{LM35}, \texttt{VR1}). & \texttt{g\_safety\_wakeup\_sem},\newline\texttt{g\_safety\_timer} (100~ms) \\
+\texttt{t1\_safety} & 2 (Cao) & 2048~B & Đáp ứng ngắt EXTI \texttt{X0/X1}; đọc ADC1 5 kênh, lọc Hysteresis (\texttt{LM35}, \texttt{VR1}) \& rèm quang \texttt{LDR}. & \texttt{g\_safety\_wakeup\_sem},\newline\texttt{g\_safety\_timer} (50~ms) \\
 \hline
 \rowcolor{roweven}
-\texttt{t2\_fsm} & 3 & 2048~B & Thực thi HSM 9 trạng thái, khóa liên động \texttt{PE5/PE6} và lập lịch SCAN/LOOK. & \texttt{g\_hsm\_event\_msgq},\newline\texttt{g\_hsm\_tick\_timer} (100~ms) \\
+\texttt{t2\_fsm} & 3 & 2560~B & Thực thi HSM 9 trạng thái (cửa 3.5~s), khóa liên động \texttt{PE5/PE6} và lập lịch SCAN/LOOK. & \texttt{g\_hsm\_event\_msgq},\newline\texttt{g\_hsm\_tick\_timer} (100~ms) \\
 \hline
 \texttt{t3\_can\_rx} & 4 & 1536~B & Nhận khung CAN1 (\texttt{K\_FOREVER}), phân tách \texttt{RTR}/Data, cấp \texttt{partner\_sem}. & \texttt{g\_can\_rx\_msgq},\newline\texttt{g\_can\_partner\_sem} \\
 \hline
@@ -131,47 +134,36 @@
 \texttt{t3\_can\_wdt} & 4 & 1024~B & Chờ \texttt{partner\_sem} ngưỡng 2000~ms; kích Fail-Safe ngay khi gặp \texttt{-EAGAIN}. & \texttt{k\_sem\_take(..., 2000~ms)},\newline\texttt{k\_sem\_reset()} \\
 \hline
 \rowcolor{roweven}
-\texttt{t4\_hmi} & 5 & 1536~B & Quét 4 LED 7 đoạn (\texttt{PG6}), 16 phím 4$\times$4 (\texttt{PD3}), còi \texttt{PF8} \& đèn \texttt{PE4}. & \texttt{g\_hmi\_timer} (10~ms),\newline\texttt{g\_spi1\_bus\_mutex} \\
+\texttt{t4\_hmi} & 5 & 4096~B & Vẽ \textbf{TFT-LCD \texttt{ILI9341} FSMC}, cập nhật 4 LED 7 đoạn (quét 500~Hz), 16 phím (\texttt{30~ms}), còi \texttt{PF8} \& \texttt{PE4}. & \texttt{g\_hmi\_timer} (10~ms),\newline\texttt{g\_spi1\_bus\_mutex}, \texttt{g\_lcd\_bus\_mutex} \\
 \hline
-\texttt{t5\_wdt} & 8 (Thấp) & 1536~B & Kiểm tra 4 check-in (\texttt{bsp\_wdt\_service()}) 100~ms và xuất \texttt{\$TWIN} mỗi 200~ms. & \texttt{g\_wdt\_timer} (100~ms),\newline\texttt{g\_wdt\_lock}, \texttt{g\_hsm\_state\_mutex} \\
+\texttt{t5\_wdt} & 8 (Thấp) & 2048~B & Kiểm tra 4 check-in (\texttt{bsp\_wdt\_service()}) 100~ms và xuất \texttt{\$TWIN} mỗi 200~ms (\texttt{k\_sched\_lock}). & \texttt{g\_wdt\_timer} (100~ms),\newline\texttt{g\_wdt\_lock}, \texttt{g\_hsm\_state\_mutex} \\
 \end{xltabular}
 \endgroup
 
 \subsection{Máy Trạng thái Phân cấp 9 Trạng thái (HSM), Khóa Liên động Kép và Hội tụ Sự kiện}
-Để đồng bộ hành vi cabin giữa thực tế với kiểm thử và ngăn bật nhầm hai chiều động cơ, lõi điều khiển (Hình~\ref{fig:hsm_states} và Bảng~\ref{tab:hsm_table}) chạy theo nhịp \texttt{100~ms} (\texttt{EV\_TICK\_100MS}) với 3 cơ chế:
+Để đồng bộ hành vi cabin giữa thực tế với kiểm thử và ngăn bật nhầm hai chiều động cơ, lõi điều khiển chạy theo nhịp \texttt{100~ms} (\texttt{EV\_TICK\_100MS}) kết hợp giữa máy trạng thái phân cấp 9 trạng thái, cơ chế hội tụ hai nhánh sự kiện và khóa liên động kép 2 tầng.
+
+\noindent\textbf{a) Phân cấp 9 Trạng thái (HSM) và Luồng Chuyển tiếp (Hình~\ref{fig:hsm_states} và Bảng~\ref{tab:hsm_table}):}
 \begin{itemize}[nosep]
-    \item \textbf{Phân cấp 9 Trạng thái (HSM) và Luồng Chuyển tiếp (Hình~\ref{fig:hsm_states}):}
-    \begin{itemize}[nosep]
-        \item \textit{Chu trình Bình thường (\texttt{Superstate}, \texttt{1..7}):} Từ \texttt{INIT} tại Tầng 1, thang về \texttt{IDLE\_CLOSED} để bộ lập lịch \texttt{LOOK} chọn hướng: mở cửa tại chỗ nếu gọi cùng tầng, hoặc chạy \texttt{MOVING\_UP/DOWN} (\texttt{1500~ms/tầng}) tới khi \texttt{elev\_sched\_should\_stop()} thỏa. Chu trình cửa chạy qua \texttt{DOOR\_OPENING} (\texttt{700~ms}), \texttt{DOOR\_OPEN} (giữ \texttt{1800~ms}, treo mở nếu quá tải $\ge 800\text{ kg}$) và \texttt{DOOR\_CLOSING} (\texttt{700~ms}); nếu kẹt cửa \texttt{X0} khi đang đóng, HSM giữ nguyên \texttt{resume\_pct} để mở ngược lại ngay.
-        \item \textit{Tiền chiếm Khẩn cấp (\texttt{8..9}, ngoài \texttt{Superstate}):} Ngắt ngang mọi trạng thái thường không cần lặp cung: \textbf{\texttt{FIRE\_EVAC}} (khi \texttt{LM35} $\ge 55^\circ\text{C}$, Phím \texttt{10} hoặc \texttt{CAN 0x080}) xóa hàng đợi, đóng cửa (nếu tầng $>1$), chạy về Tầng 1 mở cửa thoát và về \texttt{IDLE\_CLOSED} khi $\le 48^\circ\text{C}$ \& hết lỗi; \textbf{\texttt{FAIL\_SAFE}} (\texttt{E-Stop X1} hoặc đứt CAN $>2000\text{ ms}$) cắt ngay \texttt{Y0/Y1=0}, mở cửa nếu mất CAN rồi đóng lại khi nối mạng, hoặc khóa chờ \texttt{EV\_CLEAR\_FAULT}.
-        \item \textit{Đo Độ phủ V-Model (\texttt{hsm\_transition}):} Mọi chuyển tiếp hợp lệ tăng cạnh \texttt{transition\_matrix[9][9]} và bật \texttt{visited\_states\_mask} cho lệnh \texttt{elev coverage}.
-    \end{itemize}
-    \item \textbf{Khóa Liên động Động cơ 2 Tầng Độc lập (\textit{Dual-Layer Motor Interlock}):}
-    \begin{itemize}[nosep]
-        \item \textit{Lớp 1 -- Core (\texttt{drive\_interlocked\_outputs} / \texttt{elevator\_hsm.c}):} Chỉ bật \texttt{Y0} (\texttt{MOVING\_UP}) hoặc \texttt{Y1} (\texttt{MOVING\_DOWN}, hay hạ tầng \texttt{FIRE\_EVAC} từ tầng $>1$) khi \texttt{door\_pos == DOOR\_POS\_CLOSED} và \texttt{!estop\_active}.
-        \item \textit{Lớp 2 -- BSP (\texttt{bsp\_gpio\_set\_motor\_outputs} / \texttt{bsp\_gpio\_exti.c}):} Kiểm tra chéo \texttt{up\_en} và \texttt{down\_en} trước khi ghi GPIO; nếu cùng bằng \texttt{true}, lập tức cắt \texttt{PE5=0, PE6=0}, ghi log lỗi và trả \texttt{-EINVAL}.
-    \end{itemize}
-    \item \textbf{Cơ chế Hội tụ Hai Nhánh Sự kiện (Phần cứng thật \& Tiêm lỗi HIL/CLI):}
-    \begin{itemize}[nosep]
-        \item Qua \texttt{elevator\_hsm\_post\_event()} (Hình~\ref{fig:event_convergence}), các gói sự kiện \texttt{elevator\_event\_t} hội tụ về \texttt{g\_hsm\_event\_msgq} từ \textbf{Nhánh Phần cứng thật} (\texttt{LM35}, \texttt{VR1}, \texttt{X0/X1}, phím \texttt{4$\times$4 PD3}) và \textbf{Nhánh HIL/CLI} (nút \textit{Inject} trên \textbf{PC Digital Twin}, lệnh \texttt{elev fault/call}, \texttt{CAN 0x080/0x10x}).
-        \item Hàm \texttt{elevator\_hsm\_step()} rút tuần tự từng gói cập nhật \texttt{g\_hsm}, bảo đảm HIL và vận hành thật dùng chung mã rơ-le \texttt{PE5/PE6}, còi \texttt{PF8}, LED 7 đoạn và \texttt{AT24C512}.
-    \end{itemize}
+    \item \textit{Chu trình Bình thường (\texttt{Superstate}, \texttt{1..7}):} Từ \texttt{INIT} tại Tầng 1, thang về \texttt{IDLE\_CLOSED} để bộ lập lịch \texttt{LOOK} chọn hướng: mở cửa tại chỗ nếu gọi cùng tầng, hoặc chạy \texttt{MOVING\_UP/DOWN} (\texttt{1500~ms/tầng}) tới khi \texttt{elev\_sched\_should\_stop()} thỏa. Chu trình cửa chạy trực quan qua \texttt{DOOR\_OPENING} (\texttt{3500~ms}), \texttt{DOOR\_OPEN} (giữ \texttt{3500~ms}, treo mở nếu quá tải $\ge 800\text{ kg}$ kèm mã \texttt{FULL}) và \texttt{DOOR\_CLOSING} (\texttt{3500~ms}, mã \texttt{CL}); nếu kẹt cửa qua \texttt{X0}, rèm quang \texttt{LDR} hoặc Phím \texttt{[8]} khi đang đóng, HSM đảo chiều mở ngược lại ngay (mã \texttt{Ob}, còi bíp đơn \texttt{45~ms} và biểu ngữ cam \texttt{OBSTACLE} trên TFT-LCD trong \texttt{3800~ms}).
+    \item \textit{Tiền chiếm Khẩn cấp (\texttt{8..9}, ngoài \texttt{Superstate}):} Ngắt ngang mọi trạng thái thường không cần lặp cung: \textbf{\texttt{FIRE\_EVAC}} (khi \texttt{LM35} $\ge 55^\circ\text{C}$, Phím \texttt{[9]} hoặc \texttt{CAN 0x080}) xóa hàng đợi, đóng nhanh cửa (\texttt{1200~ms} nếu tầng $>1$), chạy về Tầng 1 mở cửa thoát (\texttt{FE}) và về \texttt{IDLE\_CLOSED} khi $\le 48^\circ\text{C}$ \& nhận \texttt{EV\_CLEAR\_FAULT}; \textbf{\texttt{FAIL\_SAFE}} (\texttt{E-Stop X1}, Phím \texttt{[$\blacktriangleright$]} hoặc đứt CAN $>2000\text{ ms}$) cắt ngay \texttt{Y0/Y1=0}, mở cửa \texttt{100\%} nếu mất CAN hoặc khóa cứng chờ \texttt{EV\_CLEAR\_FAULT}.
+    \item \textit{Đo Độ phủ V-Model (\texttt{hsm\_transition}):} Mọi chuyển tiếp hợp lệ tăng cạnh \texttt{transition\_\allowbreak matrix[9][9]} và bật \texttt{visited\_states\_mask} cho lệnh \texttt{elev coverage}.
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\input{figures/fig_hsm_states}
-\caption{Sơ đồ Máy trạng thái phân cấp 9 trạng thái (HSM) và các luồng chuyển tiếp an toàn ưu tiên cao}
+\includegraphics[width=1.0\textwidth]{image/fig_hsm_states.png}
+\caption{Sơ đồ Máy trạng thái phân cấp 9 trạng thái (HSM) và các luồng chuyển tiếp an toàn }
 \label{fig:hsm_states}
 \end{figure}
 
 \begingroup
-\renewcommand{\arraystretch}{1.18}%
+\singlespacing
+\renewcommand{\arraystretch}{1.15}%
 \setlength{\tabcolsep}{4pt}%
-\fontsize{8.0}{10.2}\selectfont
+\fontsize{8.1}{10.2}\selectfont
 \arrayrulecolor{tableborder}%
 \begin{xltabular}{\textwidth}{|L{2.55cm}|C{0.9cm}|C{0.9cm}|C{1.4cm}|C{1.55cm}|Y|}
-\caption{Bảng đặc tả ngõ ra cơ chấp hành và điều kiện chuyển tiếp của 9 trạng thái HSM}\label{tab:hsm_table}\\
 \hline
 \rowcolor{tablehead}
 \thcell{Trạng thái HSM} & \thcell{Y0} & \thcell{Y1} & \thcell{Cửa (\%)} & \thcell{LED 7Seg} & \thcell{Hành vi \& Điều kiện chuyển tiếp chính} \\
@@ -185,18 +177,19 @@
 \hline
 \endfoot
 \hline
+\caption{Bảng đặc tả ngõ ra cơ chấp hành và điều kiện chuyển tiếp của 9 trạng thái HSM}\label{tab:hsm_table}\\
 \endlastfoot
 \texttt{1. INIT} & \texttt{0} & \texttt{0} & \texttt{0\%} & \texttt{F- 1} & Khởi tạo biến trạng thái tại Tầng 1, chuyển ngay sang \texttt{IDLE\_CLOSED}. \\
 \hline
 \rowcolor{roweven}
 \texttt{2. IDLE\_CLOSED} & \texttt{0} & \texttt{0} & \texttt{0\%} & \texttt{F- [f]} & Chờ lệnh từ bộ lập lịch LOOK: cùng tầng $\rightarrow$ Mở cửa; khác tầng $\rightarrow$ Chạy. \\
 \hline
-\texttt{3. DOOR\_OPENING} & \texttt{0} & \texttt{0} & \texttt{0..100\%} & \texttt{F- [f]} & Mở cửa tuyến tính trong \texttt{700~ms}; đạt \texttt{100\%} $\rightarrow$ sang \texttt{DOOR\_OPEN}. \\
+\texttt{3. DOOR\_OPENING} & \texttt{0} & \texttt{0} & \texttt{0..100\%} & \texttt{OP [f]} / \texttt{Ob-[f]} & Mở cửa tuyến tính trong \texttt{3500~ms} (hiện \texttt{Ob} nếu vừa đảo chiều kẹt cửa); đạt \texttt{100\%} $\rightarrow$ \texttt{DOOR\_OPEN}. \\
 \hline
 \rowcolor{roweven}
-\texttt{4. DOOR\_OPEN} & \texttt{0} & \texttt{0} & \texttt{100\%} & \texttt{F- [f]} & Giữ mở \texttt{1800~ms}; treo vô thời hạn nếu Quá tải ($\ge 800\text{ kg}$) hoặc Cháy ở Tầng 1. \\
+\texttt{4. DOOR\_OPEN} & \texttt{0} & \texttt{0} & \texttt{100\%} & \texttt{OP [f]} / \texttt{FULL} & Giữ mở \texttt{3500~ms}; treo vô thời hạn nếu Quá tải ($\ge 800\text{ kg}$, nháy \texttt{FULL}) hoặc Cháy ở Tầng 1. \\
 \hline
-\texttt{5. DOOR\_CLOSING} & \texttt{0} & \texttt{0} & \texttt{100..0\%} & \texttt{F- [f]} & Đóng cửa trong \texttt{700~ms}; nếu gặp ngắt \texttt{X0 (PA6)} $\rightarrow$ đảo chiều sang \texttt{DOOR\_OPENING}. \\
+\texttt{5. DOOR\_CLOSING} & \texttt{0} & \texttt{0} & \texttt{100..0\%} & \texttt{CL [f]} & Đóng cửa trong \texttt{3500~ms}; nếu gặp ngắt \texttt{X0}, che \texttt{LDR} hoặc Phím \texttt{[8]} $\rightarrow$ đảo chiều sang \texttt{DOOR\_OPENING}. \\
 \hline
 \rowcolor{roweven}
 \texttt{6. MOVING\_UP} & \textbf{\texttt{1}} & \texttt{0} & \texttt{0\%} & \texttt{UP\textasciimacron [f]} & Kéo cabin đi Lên (\texttt{1500~ms}/tầng); dừng khi \texttt{elev\_sched\_should\_stop()} thỏa. \\
@@ -204,11 +197,25 @@
 \texttt{7. MOVING\_DOWN} & \texttt{0} & \textbf{\texttt{1}} & \texttt{0\%} & \texttt{dn\_ [f]} & Kéo cabin đi Xuống (\texttt{1500~ms}/tầng); dừng mở cửa khi chạm tầng cần phục vụ. \\
 \hline
 \rowcolor{roweven}
-\texttt{8. FIRE\_EVAC} & \texttt{0} & \texttt{0/1} & \texttt{0/100\%} & \texttt{FE- [f]} & Xóa hàng đợi, đóng cửa nếu đang mở, chạy thẳng về Tầng 1 và mở cửa thoát hiểm. \\
+\texttt{8. FIRE\_EVAC} & \texttt{0} & \texttt{0/1} & \texttt{0/100\%} & \texttt{FE\_[f]} & Xóa hàng đợi, đóng nhanh cửa (\texttt{1200~ms}), chạy thẳng về Tầng 1 và mở cửa thoát hiểm. \\
 \hline
-\texttt{9. FAIL\_SAFE} & \texttt{0} & \texttt{0} & \texttt{An toàn} & \texttt{Err[f]} & Cắt ngay động cơ \texttt{Y0=0, Y1=0}; mở cửa nếu đứt CAN; chờ lệnh \texttt{EV\_FAULT\_CLEAR}. \\
+\texttt{9. FAIL\_SAFE} & \texttt{0} & \texttt{0} & \texttt{An toàn} & \texttt{Err[f]} & Cắt ngay động cơ \texttt{Y0=0, Y1=0}; mở cửa \texttt{100\%} nếu đứt CAN; chờ lệnh \texttt{EV\_CLEAR\_FAULT}. \\
 \end{xltabular}
 \endgroup
+
+\noindent\textbf{b) Cơ chế Hội tụ Hai Nhánh Sự kiện và Khóa Liên động Động cơ 2 Tầng (Hình~\ref{fig:event_convergence}):}
+\begin{itemize}[nosep]
+    \item \textbf{Cơ chế Hội tụ Hai Nhánh Sự kiện (Phần cứng thật \& Tiêm lỗi HIL/CLI):}
+    \begin{itemize}[nosep]
+        \item Qua \texttt{elevator\_hsm\_post\_event()}, các gói sự kiện \texttt{elevator\_event\_t} hội tụ về \texttt{g\_hsm\_event\_msgq} từ \textbf{Nhánh Phần cứng thật} (\texttt{LM35}, \texttt{VR1}, rèm quang \texttt{LDR}, \texttt{X0/X1}, 16 phím \texttt{4$\times$4 PD3}) và \textbf{Nhánh HIL/CLI} (nút tiêm lỗi \& thanh kéo trên \textbf{PC Digital Twin}, lệnh \texttt{elev fault/call/sensor}, \texttt{CAN 0x080/0x10x}).
+        \item Hàm \texttt{elevator\_hsm\_step()} rút tuần tự từng gói cập nhật \texttt{g\_hsm}, bảo đảm HIL và vận hành thật dùng chung mã rơ-le \texttt{PE5/PE6}, còi \texttt{PF8}, TFT-LCD \texttt{ILI9341}, 4 LED 7 đoạn và hộp đen \texttt{AT24C512}.
+    \end{itemize}
+    \item \textbf{Khóa Liên động Động cơ 2 Tầng Độc lập (\textit{Dual-Layer Motor Interlock}):}
+    \begin{itemize}[nosep]
+        \item \textit{Lớp 1 - Core (\texttt{drive\_interlocked\_outputs} / \texttt{elevator\_hsm.c}):} Chỉ bật \texttt{Y0} (\texttt{MOVING\_UP}) hoặc \texttt{Y1} (\texttt{MOVING\_DOWN}, hay hạ tầng \texttt{FIRE\_EVAC} từ tầng $>1$) khi \texttt{door\_pos == DOOR\_POS\_CLOSED}, \texttt{!estop\_active} và \texttt{!overload\_active}.
+        \item \textit{Lớp 2 - BSP (\texttt{bsp\_gpio\_set\_motor\_outputs} / \texttt{bsp\_gpio\_exti.c}):} Kiểm tra chéo \texttt{up\_en} và \texttt{down\_en} trước khi ghi GPIO; nếu cùng bằng \texttt{true}, lập tức cắt \texttt{PE5=0, PE6=0}, ghi log lỗi và trả \texttt{-EINVAL}.
+    \end{itemize}
+\end{itemize}
 
 \begin{figure}[H]
 \centering
@@ -253,10 +260,10 @@ void elevator_hsm_step(void) {
                                       g_hsm.state, g_hsm.current_floor, 0);
         }
         break;
-    case EV_ESTOP_ACTIVE: /* Hoi tu ngat X1 hoac CLI/HIL */
+    case EV_ESTOP_EXTI: /* Hoi tu ngat X1 hoac CLI/HIL */
         hsm_transition(&g_hsm, HSM_STATE_FAIL_SAFE);
         break;
-    case EV_FIRE_ALARM_SET: /* Hoi tu LM35 >= 55C hoac CLI/HIL */
+    case EV_OVERHEAT_TEMP: /* Hoi tu LM35 >= 55C hoac CLI/HIL */
         hsm_transition(&g_hsm, HSM_STATE_FIRE_EVAC);
         break;
     default: break;
@@ -369,30 +376,63 @@ bool elev_sched_should_stop(
 \end{lstlisting}
 
 \subsection{Quy đổi Cảm biến ADC1 5 Kênh, Bộ lọc Hysteresis và Giao diện SPI1 Dùng chung}
-Để giám sát chính xác các thông số an toàn vật lý của thang máy trong điều kiện nhiễu công nghiệp và chia sẻ tài nguyên phần cứng hiệu quả giữa các thiết bị ngoại vi, tầng BSP tích hợp mạch chuyển đổi ADC 5 kênh, giải thuật lọc trễ Hysteresis và cơ chế đồng bộ hóa bus SPI1 (Hình~\ref{fig:hysteresis_hmi} và Bảng~\ref{tab:keypad_7seg}):
+Để giám sát chính xác các thông số an toàn vật lý của thang máy trong điều kiện nhiễu công nghiệp và chia sẻ tài nguyên phần cứng hiệu quả giữa các thiết bị ngoại vi, tầng BSP tích hợp mạch chuyển đổi ADC 5 kênh, giải thuật lọc trễ Hysteresis và cơ chế đồng bộ hóa bus SPI1 (Bảng~\ref{tab:adc_conversion}, Hình~\ref{fig:hysteresis_hmi} và Bảng~\ref{tab:keypad_7seg}).
+
+\noindent\textbf{a) Quy đổi tuyến tính 5 kênh ADC1 12-bit (\texttt{bsp\_adc\_sensors.c}):}
+Điện áp đo $V_{\text{mV}}$ trên cả 5 kênh ADC1 được đọc qua \texttt{adc\_raw\_to\_millivolts\_dt()} và quy đổi hoàn toàn bằng số nguyên (loại bỏ phép tính \textit{float} tốn chu kỳ CPU) theo Bảng~\ref{tab:adc_conversion}.
+
+\begingroup
+\singlespacing
+\renewcommand{\arraystretch}{1.20}%
+\setlength{\tabcolsep}{4.5pt}%
+\fontsize{8.2}{10.5}\selectfont
+\arrayrulecolor{tableborder}%
+\begin{xltabular}{\textwidth}{|L{2.5cm}|L{2.25cm}|L{4.8cm}|Y|}
+\hline
+\rowcolor{tablehead}
+\thcell{Kênh / Chân MCU} & \thcell{Cảm biến} & \thcell{Công thức quy đổi số nguyên} & \thcell{Ngưỡng \& Ứng dụng} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{tablehead}
+\thcell{Kênh / Chân MCU} & \thcell{Cảm biến} & \thcell{Công thức quy đổi số nguyên} & \thcell{Ngưỡng \& Ứng dụng} \\
+\hline
+\endhead
+\hline
+\endfoot
+\hline
+\caption{Bảng quy đổi tuyến tính số nguyên 5 kênh ADC1 12-bit trong \texttt{bsp\_adc\_sensors.c}}\label{tab:adc_conversion}\\
+\endlastfoot
+\texttt{ADC1\_IN12}\newline(\texttt{PC2}) & \textbf{Nhiệt độ}\newline(\texttt{LM35}) & Độ nhạy $10\text{ mV}/^\circ\text{C}$ ($1\text{ mV} = 0.1^\circ\text{C}$): $T_{\text{deci-}^\circ\text{C}} = V_{\text{mV}}$ (VD: $285\text{ mV} \rightarrow 28.5^\circ\text{C}$). & Báo cháy khẩn khi $\ge 550\text{ mV}$ ($\ge 55.0^\circ\text{C}$); giải tỏa ở $\le 48.0^\circ\text{C}$. \\
+\hline
+\rowcolor{roweven}
+\texttt{ADC1\_IN11}\newline(\texttt{PC1}) & \textbf{Tải trọng}\newline(\texttt{VR1}) & Dải $0..3300\text{ mV} \rightarrow 0..1000\text{ kg}$:\newline $\text{Load}_{\text{kg}} = \text{CLAMP}\!\left(\dfrac{V_{\text{mV}} \times 1000}{3300},\,0,\,1000\right)$. & Kích hoạt quá tải (\texttt{FULL}) khi $\ge 800\text{ kg}$; giải tỏa ở $\le 750\text{ kg}$. \\
+\hline
+\texttt{ADC1\_IN10}\newline(\texttt{PC0}) & \textbf{Quang trở}\newline(\texttt{LDR}) & Giữ nguyên đơn vị millivolt ($0..3300\text{ mV}$). & Theo dõi độ rọi chiếu sáng cabin và phát hiện che rèm quang kẹt cửa. \\
+\hline
+\rowcolor{roweven}
+\texttt{ADC1\_IN8/9}\newline(\texttt{PB0}, \texttt{PB1}) & \textbf{Giám sát nguồn điện} & Giữ nguyên đơn vị millivolt ($0..3300\text{ mV}$). & Đo điện áp thanh cái bus chính (\texttt{PB0}) và dòng tải tiêu thụ hệ cơ chấp hành (\texttt{PB1}). \\
+\end{xltabular}
+\endgroup
+
+\noindent\textbf{b) Bộ lọc trễ 2 ngưỡng (\textit{Hysteresis}) và Đồng bộ hóa bus \texttt{SPI1} / \texttt{TFT-LCD}:}
 \begin{itemize}[nosep]
-    \item \textbf{Quy đổi tuyến tính 5 kênh ADC1 12-bit (\texttt{bsp\_adc\_\allowbreak sensors.c}):}
-    \begin{itemize}[nosep]
-        \item \textit{Cảm biến nhiệt độ \texttt{LM35 (PC2 -- ADC1\_IN12)}:} Độ nhạy chuẩn $10\text{ mV}/^\circ\text{C}$ (tức $1\text{ mV} = 0.1^\circ\text{C}$). Điện áp đo $V_{\text{mV}}$ qua hàm \texttt{adc\_raw\_to\_millivolts\_dt} được quy đổi trực tiếp thành nhiệt độ theo đơn vị $0.1^\circ\text{C}$ ($T_{\text{deci-}^\circ\text{C}} = V_{\text{mV}}$, ví dụ $285\text{ mV} \rightarrow 28.5^\circ\text{C}$; $\ge 550\text{ mV} \rightarrow \ge 55.0^\circ\text{C}$), loại bỏ hoàn toàn các phép tính số thực (\textit{float}) tốn chu kỳ CPU.
-        \item \textit{Biến trở tải trọng buồng thang \texttt{VR1 (PC1 -- ADC1\_IN11)}:} Điện áp dải $0..3300\text{ mV}$ được ánh xạ tuyến tính sang tải trọng $0..1000\text{ kg}$ bằng công thức số nguyên: $\text{Load}_{\text{kg}} = \text{CLAMP}\left(\frac{V_{\text{mV}} \times 1000}{3300}, 0, 1000\right)$. Ngưỡng quá tải kích hoạt khi tải trọng đạt $\ge 800\text{ kg}$.
-        \item \textit{Quang trở \texttt{LDR (PC0)} và Giám sát nguồn điện (\texttt{PB0/PB1}):} Giữ nguyên đơn vị millivolt ($0..3300\text{ mV}$) để theo dõi độ rọi chiếu sáng cabin, điện áp thanh cái bus chính và dòng tải tiêu thụ thực tế của hệ cơ chấp hành.
-    \end{itemize}
     \item \textbf{Bộ lọc trễ 2 ngưỡng (\textit{Hysteresis}) chống dao động và bão sự kiện (\texttt{t1\_safety}):}
     \begin{itemize}[nosep]
         \item \textit{Chống bão sự kiện Báo cháy khẩn cấp (\texttt{LM35} -- Hình~\ref{fig:hysteresis_hmi}a):} Sự kiện \texttt{EV\_OVERHEAT\_TEMP} được kích hoạt và chốt cứng khi nhiệt độ chạm ngưỡng cảnh báo $T \ge 55.0^\circ\text{C}$ ($550\text{ deci-}^\circ\text{C}$). Để ngăn chặn việc phát lệnh hủy báo cháy liên tục do nhiễu gợn sóng quanh ngưỡng $55^\circ\text{C}$, hệ thống chỉ giải tỏa (\texttt{EV\_TEMP\_NORMAL}) khi nhiệt độ hạ sâu xuống dưới ngưỡng an toàn $T \le 48.0^\circ\text{C}$ ($480\text{ deci-}^\circ\text{C}$), tạo dải trễ ổn định $7.0^\circ\text{C}$.
         \item \textit{Chống chập chờn rơ-le cửa khi Quá tải (\texttt{VR1} -- Hình~\ref{fig:hysteresis_hmi}b):} Tình trạng quá tải kích hoạt ở mức $\ge 800\text{ kg}$ (hoặc kích hoạt công tắc quang \texttt{X3}), lập tức cưỡng bức giữ mở cửa buồng thang và bật còi cảnh báo. Trạng thái chỉ tự động xóa (\texttt{EV\_OVERLOAD\_CLEAR}) khi hành khách bước ra ngoài khiến tải trọng giảm xuống dưới ngưỡng $\le 750\text{ kg}$ (dải trễ $50\text{ kg}$) và ngõ vào \texttt{X3} đã nhả.
     \end{itemize}
-    \item \textbf{Đồng bộ hóa bus \texttt{SPI1} bằng Mutex, Quét ma trận phím và Hiển thị LED 7 đoạn:}
+    \item \textbf{Đồng bộ hóa bus \texttt{SPI1} (500~Hz), Màn hình \texttt{TFT-LCD ILI9341 (FSMC)} và 16 Phím chuẩn In lụa:}
     \begin{itemize}[nosep]
-        \item Bus \texttt{SPI1} (\texttt{PB3/PB4/PB5}) được dùng chung giữa 2 IC dịch 74HC595 (xuất 4 LED 7 đoạn, chân chốt \texttt{PG6}) và 2 IC dịch 74HC165 (đọc 16 nút phím ma trận $4\times 4$, chân nạp \texttt{PD3}). Mọi giao dịch truyền nhận đều được bọc trong cặp khóa \texttt{k\_mutex\_lock(\&g\_spi1\_bus\_mutex, K\_FOREVER)} / \texttt{k\_mutex\_unlock()}, ngăn ngừa xung đột dữ liệu giữa thao tác xuất hiển thị và quét phím.
-        \item Cụm 4 LED 7 đoạn hiển thị trực quan hướng di chuyển kết hợp hiệu ứng vạch cuộn 3 nấc mượt mà ở ô LED thứ 3 với chu kỳ 180 ms (Hình~\ref{fig:hysteresis_hmi}c), trong khi cả 16 phím bấm được giải mã đầy đủ chức năng gọi tầng, điều khiển đóng/mở cửa nhanh và tiêm lỗi kiểm thử kèm âm phản hồi phím $2400\text{ Hz} / 35\text{ ms}$ (Bảng~\ref{tab:keypad_7seg}).
+        \item Bus \texttt{SPI1} (\texttt{PB3/PB4/PB5}, \texttt{2~MHz}) được dùng chung giữa 2 IC dịch 74HC595 (xuất 4 LED 7 đoạn, chân chốt \texttt{PG6}, quét ghép kênh độc lập \texttt{500~Hz} qua \texttt{g\_seg7\_scan\_timer}) và 2 IC dịch 74HC165 (đọc 16 nút phím ma trận $4\times 4$, chân nạp \texttt{PD3}, ánh xạ \textit{serpentine} khớp chữ in lụa trên mạch). Mọi giao dịch được bọc trong \texttt{g\_spi1\_bus\_mutex}.
+        \item Cụm 4 LED 7 đoạn hiển thị đầy đủ 9 mã trực quan (\texttt{F-}, \texttt{OP}, \texttt{CL}, \texttt{UP/dn} có vạch cuộn, \texttt{Ob}, \texttt{FULL}, \texttt{FE\_}, \texttt{Err} -- Hình~\ref{fig:hysteresis_hmi}c), đồng bộ song song với bảng điều khiển màu 240$\times$320 trên \textbf{TFT-LCD \texttt{ILI9341} (FSMC 16-bit)} gồm số tầng lớn, thanh \texttt{CALL QUEUE} 7 tầng, phần trăm cửa, cảm biến và biểu ngữ khẩn cấp nổi bật (\texttt{!! OBSTACLE -> RE-OPENING !!}, \texttt{OVERLOAD}, \texttt{FIRE EVACUATION}, \texttt{EMERGENCY STOP}). Toàn bộ 16 phím bấm được gán đúng ký hiệu in lụa kèm âm bíp \texttt{2400~Hz / 35~ms} (riêng cảnh báo kẹt cửa phát 1 nhịp gọn \texttt{45~ms}, Bảng~\ref{tab:keypad_7seg}).
     \end{itemize}
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.99\textwidth]{image/fig_hysteresis_hmi.png}
-\caption{Đồ thị đặc tuyến trễ 2 ngưỡng (Hysteresis) của \texttt{LM35} \& \texttt{VR1} và quy tắc mã hóa 4 LED 7 đoạn trên bus \texttt{SPI1}}
+\includegraphics[width=1.0\textwidth]{image/fig_hysteresis_hmi.png}
+\caption{Đồ thị đặc tuyến trễ 2 ngưỡng (Hysteresis) của \texttt{LM35} \& \texttt{VR1} và 9 mã hiển thị 4 LED 7 đoạn (\texttt{500~Hz}) trên bus \texttt{SPI1}}
 \label{fig:hysteresis_hmi}
 \end{figure}
 
@@ -401,38 +441,38 @@ bool elev_sched_should_stop(
 \setlength{\tabcolsep}{4.5pt}%
 \fontsize{8.2}{10.5}\selectfont
 \arrayrulecolor{tableborder}%
-\begin{xltabular}{\textwidth}{|C{2.0cm}|L{3.2cm}|L{3.5cm}|Y|}
-\caption{Bảng ánh xạ chức năng 16 phím ma trận 4$\times$4 (\texttt{PD3}) và mã hiển thị 4 LED 7 đoạn (\texttt{PG6})}\label{tab:keypad_7seg}\\
+\begin{xltabular}{\textwidth}{|C{2.4cm}|L{3.45cm}|L{3.05cm}|Y|}
 \hline
 \rowcolor{tablehead}
-\thcell{Mã Phím} & \thcell{Sự kiện HSM phát sinh} & \thcell{Chức năng trên Bo mạch} & \thcell{Phản hồi Âm thanh (PF8) \& LED 7 Đoạn (PG6)} \\
+\thcell{Phím in lụa (Idx)} & \thcell{Sự kiện HSM phát sinh} & \thcell{Chức năng trên Bo mạch} & \thcell{Phản hồi Âm thanh (PF8), LED 7 Đoạn \& TFT-LCD} \\
 \hline
 \endfirsthead
 \hline
 \rowcolor{tablehead}
-\thcell{Mã Phím} & \thcell{Sự kiện HSM phát sinh} & \thcell{Chức năng trên Bo mạch} & \thcell{Phản hồi Âm thanh (PF8) \& LED 7 Đoạn (PG6)} \\
+\thcell{Phím in lụa (Idx)} & \thcell{Sự kiện HSM phát sinh} & \thcell{Chức năng trên Bo mạch} & \thcell{Phản hồi Âm thanh (PF8), LED 7 Đoạn \& TFT-LCD} \\
 \hline
 \endhead
 \hline
 \endfoot
 \hline
+\caption{Bảng ánh xạ chức năng 16 phím ma trận 4$\times$4 chuẩn chữ in lụa BKIT ARM4 (\texttt{PD3}) và phản hồi HMI}\label{tab:keypad_7seg}\\
 \endlastfoot
-\texttt{Phím 0..6} & \texttt{EV\_CALL\_CABIN (1..7)} & Gọi trực tiếp \textbf{Tầng 1 .. Tầng 7}. & Còi bíp \texttt{2400 Hz (35 ms)}; đưa tầng vào \texttt{cabin\_mask}. \\
+\texttt{[1]..[3]} (\texttt{0..2}),\newline\texttt{[4]..[6]} (\texttt{4..6}),\newline\texttt{[7]} (\texttt{8}) & \texttt{EV\_CALL\_CABIN (1..7)} & Gọi trực tiếp \textbf{Tầng 1 .. Tầng 7} bên trong cabin. & Còi bíp \texttt{2400 Hz (35 ms)}; bật sáng ô tầng trên thanh \texttt{CALL QUEUE} của TFT-LCD. \\
 \hline
 \rowcolor{roweven}
-\texttt{Phím 7} & \texttt{EV\_DOOR\_OPEN\_REQ} & Nút \textbf{Mở cửa nhanh (\texttt{<|>})} tại tầng. & Còi bíp \texttt{2400 Hz}; mở lại cửa nếu đang đứng yên/đang đóng. \\
+\texttt{[$\blacktriangle$]} (\texttt{Idx 3}) & \texttt{EV\_CMD\_OPEN\_DOOR} & Nút \textbf{Mở cửa nhanh} tại tầng. & Còi bíp \texttt{2400 Hz}; mở lại cửa nếu đang đứng yên hoặc đang đóng (\texttt{OP}). \\
 \hline
-\texttt{Phím 8} & \texttt{EV\_DOOR\_CLOSE\_REQ} & Nút \textbf{Đóng cửa nhanh (\texttt{>|<})}. & Còi bíp \texttt{2400 Hz}; rút ngắn thời gian giữ mở cửa. \\
-\hline
-\rowcolor{roweven}
-\texttt{Phím 9} & \texttt{EV\_DOOR\_OBSTRUCT\_X0} & Giả lập \textbf{Kẹt cửa (\texttt{X0 -- PA6})}. & Còi cảnh báo kép \texttt{1800 Hz}; đảo chiều mở cửa ngay lập tức. \\
-\hline
-\texttt{Phím 10} & \texttt{EV\_FIRE\_DETECTED} & Kích hoạt \textbf{Báo cháy khẩn cấp}. & Còi hụ báo cháy \texttt{2800/1800 Hz}; LED hiển thị \texttt{FE- [Tầng]}. \\
+\texttt{[$\blacktriangledown$]} (\texttt{Idx 7}) & \texttt{EV\_CMD\_CLOSE\_DOOR} & Nút \textbf{Đóng cửa nhanh}. & Còi bíp \texttt{2400 Hz}; rút ngắn thời gian giữ mở cửa để chuyển sang \texttt{CL}. \\
 \hline
 \rowcolor{roweven}
-\texttt{Phím 11} & \texttt{EV\_ESTOP\_X1} & Kích hoạt \textbf{Dừng khẩn (\texttt{E-Stop})}. & Còi cảnh báo lỗi; cắt rơ-le \texttt{PE5/PE6}, LED hiển thị \texttt{Err[Tầng]}. \\
+\texttt{[8]} (\texttt{Idx 9}) & \texttt{EV\_DOOR\_OBSTRUCT\_EXTI} & Giả lập \textbf{Kẹt cửa (\texttt{X0 / LDR})}. & Còi bíp cảnh báo gọn \texttt{45 ms}; đảo chiều mở cửa ngay, LED \texttt{Ob}, LCD cam. \\
 \hline
-\texttt{Phím 12..15} & \texttt{EV\_FAULT\_CLEAR} & \textbf{Xóa lỗi / Khôi phục (\texttt{CLEAR})}. & Xóa trạng thái \texttt{FIRE\_EVAC / FAIL\_SAFE} về \texttt{IDLE\_CLOSED}. \\
+\texttt{[9]} (\texttt{Idx 10}) & \texttt{EV\_OVERHEAT\_TEMP} & Kích hoạt \textbf{Báo cháy khẩn cấp}. & Còi hụ 2 tần số; xóa hàng đợi hạ về Tầng 1, LED \texttt{FE\_[f]}, LCD đỏ. \\
+\hline
+\rowcolor{roweven}
+\texttt{[$\blacktriangleright$]} (\texttt{Idx 11}) & \texttt{EV\_ESTOP\_EXTI} & Kích hoạt \textbf{Dừng khẩn (\texttt{E-Stop})}. & Cắt cứng \texttt{PE5=0, PE6=0}, LED hiển thị \texttt{Err[f]}, LCD đỏ kèm độ trễ \texttt{DWT}. \\
+\hline
+\texttt{[E], [0], [B], [$\blacktriangleleft$]} (\texttt{12..15}) & \texttt{EV\_CLEAR\_FAULT} & \textbf{Xóa lỗi / Khôi phục (\texttt{CLEAR})}. & Xóa trạng thái \texttt{FIRE\_EVAC / FAIL\_SAFE} về \texttt{IDLE\_CLOSED} an toàn. \\
 \end{xltabular}
 \endgroup
 
@@ -441,13 +481,14 @@ bool elev_sched_should_stop(
 
 \begin{lstlisting}[language=C, caption={Quy đổi ADC 5 kênh (bsp\_adc\_sensors.c) và cơ chế Hysteresis trong t1\_safety (main.c)}]
 /* 1. Quy doi dien ap ADC 12-bit sang dai do vat ly (zero-float) */
-int bsp_adc_read(bsp_adc_data_t *out) {
+int bsp_adc_read_all(bkit_adc_snapshot_t *out) {
     out->temp_deci_c = mv_vals[0]; /* LM35: 10 mV/C -> 0.1 C */
     int32_t load = (mv_vals[1] * (int32_t)ELEV_LOAD_MAX_KG) / 3300;
     out->load_kg = (uint16_t)CLAMP(load, 0, ELEV_LOAD_MAX_KG);
     out->light_mv   = (uint16_t)CLAMP(mv_vals[2], 0, 3300);
     out->bus_mv     = (uint16_t)CLAMP(mv_vals[3], 0, 3300);
     out->current_mv = (uint16_t)CLAMP(mv_vals[4], 0, 3300);
+    out->raw_ok     = any_ok;
     return any_ok ? 0 : -EIO;
 }
 
@@ -480,7 +521,7 @@ if (!prev_overload && ((adc_ok && adc.load_kg >= 800) || x3)) {
 }
 \end{lstlisting}
 
-\subsection{Giao thức CAN Bus 500 kbps, Bộ lọc Phần cứng và Cơ chế Fail-Safe}
+\subsection{Giao thức CAN Bus, Bộ lọc Phần cứng và Cơ chế Fail-Safe}
 Nhằm hiện thực hóa mạng truyền thông công nghiệp phân tán có khả năng kháng nhiễu điện từ cao giữa bộ điều khiển cabin và trạm hiển thị hành lang ngoài sảnh, lớp truyền thông tích hợp bộ điều khiển vi mô CAN 2.0A ở tốc độ 500 kbps kết hợp cơ chế tự phục hồi lỗi đường truyền (Hình~\ref{fig:can_eeprom}A và Bảng~\ref{tab:can_frames}):
 \begin{itemize}[nosep]
     \item \textbf{Trình tự khởi tạo chuẩn theo Zephyr Driver và Phân bổ CAN ID ưu tiên (\textit{CSMA/AMP}):}
@@ -520,7 +561,6 @@ Nhằm hiện thực hóa mạng truyền thông công nghiệp phân tán có k
 \fontsize{8.1}{10.4}\selectfont
 \arrayrulecolor{tableborder}%
 \begin{xltabular}{\textwidth}{|C{1.45cm}|C{2.1cm}|C{1.1cm}|C{1.9cm}|Y|}
-\caption{Đặc tả tập khung truyền mạng CAN Bus 500 kbps và cấu trúc Payload (Big-Endian)}\label{tab:can_frames}\\
 \hline
 \rowcolor{tablehead}
 \thcell{CAN ID} & \thcell{Bộ lọc Phần cứng} & \thcell{DLC} & \thcell{Chu kỳ / Kiểu} & \thcell{Định dạng Byte Payload (Big-Endian) \& Ý nghĩa} \\
@@ -534,6 +574,7 @@ Nhằm hiện thực hóa mạng truyền thông công nghiệp phân tán có k
 \hline
 \endfoot
 \hline
+\caption{Đặc tả tập khung truyền mạng CAN Bus 500 kbps và cấu trúc Payload (Big-Endian)}\label{tab:can_frames}\\
 \endlastfoot
 \texttt{0x080} & Filter 1 (\texttt{0x7FF}) & 3~B & Sự kiện khẩn & \texttt{B0}: Mã lỗi (\texttt{1=Fire, 2=E-Stop}); \texttt{B1}: Tầng; \texttt{B2}: \texttt{0xFF}. \\
 \hline
@@ -551,9 +592,6 @@ Nhằm hiện thực hóa mạng truyền thông công nghiệp phân tán có k
 \texttt{0x381} & Filter 3 (\texttt{0x600}) & 8~B & Phản hồi tức thời & Khung \textbf{PONG} hoàn trả payload để tính độ trễ khứ hồi \texttt{RTT} qua DWT. \\
 \end{xltabular}
 \endgroup
-
-\pagebreak
-Đoạn mã nguồn C trích từ \texttt{src/comms/can\_bus.c} dưới đây minh họa chi tiết quá trình thiết lập 3 bộ lọc phần cứng trên bộ điều khiển \texttt{bxCAN1}, vòng lặp giám sát liên kết truyền thông 2000~ms và cơ chế tự động phục hồi khỏi lỗi \texttt{BUS-OFF}:
 
 \begin{lstlisting}[language=C, caption={Cấu hình 3 bộ lọc phần cứng (can\_bus.c) và giám sát liên kết CAN 2000~ms (t3\_can\_wdt)}]
 /* 1. Cai dat 3 bo loc chap nhan phan cung tren bxCAN1 */
@@ -619,14 +657,14 @@ Nhằm đảm bảo khả năng tự giám sát độ sống của toàn bộ c�
     \begin{itemize}[nosep]
         \item \textit{Phần cứng lưu trữ chuyên dụng:} Hệ thống khai thác chip nhớ EEPROM I2C \textbf{AT24C512} (dung lượng 64 KB, tổ chức theo trang vật lý 128 Byte) kết hợp chip đồng hồ thời gian thực \textbf{DS3231} (độ chính xác $\pm 2\text{ ppm}$, có pin CMOS dự phòng) trên cùng bus \texttt{I2C1} được bảo vệ bởi khóa kế thừa độ ưu tiên \texttt{g\_i2c1\_bus\_mutex}.
         \item \textit{Cấu trúc bản ghi và Căn chỉnh trang an toàn:} Mỗi bản ghi sự cố \texttt{elevator\_\allowbreak blackbox\_\allowbreak rec\_t} có kích thước nén 22 Byte và bước nhảy địa chỉ cố định \texttt{BB\_REC\_STRIDE = 32 Bytes}. Vùng nhớ 32 bản ghi (địa chỉ \texttt{0x0080..0x047F}) được thiết kế sao cho mỗi trang 128 Byte của EEPROM chứa trọn vẹn đúng 4 bản ghi, triệt tiêu hoàn toàn rủi ro ghi tràn biên trang vật lý (Page-boundary Wrap-around).
-        \item \textit{Toàn vẹn dữ liệu hai tầng (\textit{Two-Tier Integrity}):} Khối thông tin đầu trang (\textit{Header}) tại \texttt{0x0000} quản lý \texttt{magic} (\texttt{0x424B4954}), con trỏ ghi xoay vòng \texttt{write\_idx}, số bản ghi hợp lệ \texttt{valid\_count} và số thứ tự đơn điệu \texttt{next\_seq}, được bảo vệ bởi mã băm kiểm tra \textbf{CRC32-IEEE}. Từng bản ghi sự cố tại \texttt{0x0080 + idx * 32} lưu trữ đầy đủ dấu thời gian thực (Năm, Tháng, Ngày, Giờ, Phút, Giây), mã lỗi, trạng thái HSM, tầng và nhiệt độ, được bảo vệ riêng bằng mã \textbf{CRC16-CCITT} (đa thức \texttt{0x1021}).
+        \item \textit{Toàn vẹn dữ liệu hai tầng (\textit{Two-Tier Integrity}):} Khối thông tin đầu trang (\textit{Header}) tại \texttt{0x0000} quản lý \texttt{magic} (\texttt{0x454C4556}, chuỗi \texttt{"ELEV"}), con trỏ ghi xoay vòng \texttt{write\_idx}, số bản ghi hợp lệ \texttt{valid\_count} và số thứ tự đơn điệu \texttt{next\_seq}, được bảo vệ bởi mã băm kiểm tra \textbf{CRC32-IEEE}. Từng bản ghi sự cố tại \texttt{0x0080 + idx * 32} lưu trữ đầy đủ dấu thời gian thực (Năm, Tháng, Ngày, Giờ, Phút, Giây), mã lỗi, trạng thái HSM, tầng và nhiệt độ, được bảo vệ riêng bằng mã \textbf{CRC16-CCITT} (đa thức \texttt{0x1021}).
         \item \textit{Quy trình ghi bất đối xứng an toàn mất điện:} Firmware luôn ghi toàn bộ cấu trúc bản ghi mới xuống vùng nhớ ô dữ liệu trước; chỉ khi giao dịch I2C thành công mới cập nhật con trỏ \texttt{write\_idx} và tính lại \texttt{CRC32} ghi xuống Header, đảm bảo dữ liệu lịch sử không bao giờ bị hỏng nếu nguồn điện đột ngột bị ngắt giữa chừng.
     \end{itemize}
     \item \textbf{Kết quả biên dịch thực tế trên Zephyr SDK v1.0.1 (arm-zephyr-eabi-gcc 14.3.0):}
     \begin{itemize}[nosep]
-        \item \textit{Độ tin cậy mã nguồn:} Toàn bộ 18 mục tiêu (bao gồm cả nhân Zephyr, driver BSP, máy trạng thái Core, mạng CAN và giao diện dòng lệnh CLI) đều được biên dịch thành công tuyệt đối: \textbf{0 lỗi (\texttt{0 errors}), 0 cảnh báo (\texttt{0 warnings})} ở mức cờ cảnh báo cao nhất \texttt{-Wall -Wextra}.
-        \item \textit{Bộ nhớ chương trình (Flash ROM):} Chiếm dụng \textbf{104\,112 Bytes} trên tổng số 1\,048\,576 Bytes khả dụng (\textbf{9.93\%}), để lại hơn 900 KB dự phòng cho việc mở rộng thuật toán điều phối đa cabin và nạp firmware qua mạng (OTA).
-        \item \textit{Bộ nhớ dữ liệu tĩnh (SRAM):} Chiếm dụng \textbf{28\,608 Bytes} trên tổng số 131\,072 Bytes (\textbf{21.83\%}). Toàn bộ 100\% biến nhớ và ngăn xếp luồng RTOS đều được cấp phát tĩnh lúc biên dịch (Zero Heap Dynamic Allocation), triệt tiêu hoàn toàn lỗi tràn bộ nhớ hoặc phân mảnh RAM trong các chu kỳ vận hành dài hạn.
+        \item \textit{Độ tin cậy mã nguồn \& Hỗ trợ gỡ lỗi SWD:} Toàn bộ 14 mô-đun ứng dụng cùng nhân Zephyr được biên dịch sạch \textbf{0 lỗi (\texttt{0 errors}), 0 cảnh báo (\texttt{0 warnings})}; đồng thời cấu hình thanh ghi \texttt{DBGMCU\_CR\_DBG\_SLEEP} và \texttt{DBGMCU\_APB1\_FZ\_DBG\_IWDG\_STOP} giúp nạp/gỡ lỗi qua ST-LINK mượt mà không bị IWDG khóa SWD.
+        \item \textit{Bộ nhớ chương trình (Flash ROM):} Chiếm dụng \textbf{120\,956 Bytes} trên tổng số 1\,048\,576 Bytes khả dụng (\textbf{11.54\%}, đã bao gồm trọn vẹn trình điều khiển đồ họa màu \textbf{TFT-LCD \texttt{ILI9341} FSMC}), để lại hơn 900~KB dự phòng cho việc mở rộng đa cabin và cập nhật OTA.
+        \item \textit{Bộ nhớ dữ liệu tĩnh (SRAM):} Chiếm dụng \textbf{35\,200 Bytes} trên tổng số 131\,072 Bytes (\textbf{26.86\%}). Toàn bộ 100\% biến nhớ và ngăn xếp 7 luồng RTOS đều được cấp phát tĩnh lúc biên dịch (Zero Heap Dynamic Allocation), triệt tiêu hoàn toàn lỗi tràn bộ nhớ hoặc phân mảnh RAM trong các chu kỳ vận hành dài hạn.
     \end{itemize}
 \end{itemize}
 
@@ -636,7 +674,6 @@ Nhằm đảm bảo khả năng tự giám sát độ sống của toàn bộ c�
 \fontsize{8.2}{10.5}\selectfont
 \arrayrulecolor{tableborder}%
 \begin{xltabular}{\textwidth}{|C{2.0cm}|L{3.1cm}|C{2.1cm}|Y|}
-\caption{Cấu trúc bản ghi sự cố (\texttt{elevator\_blackbox\_rec\_t}, bước 32-Byte) trên \texttt{AT24C512 EEPROM}}\label{tab:eeprom_layout}\\
 \hline
 \rowcolor{tablehead}
 \thcell{Offset Byte} & \thcell{Tên Trường} & \thcell{Kiểu Dữ liệu} & \thcell{Mô tả Kỹ thuật \& Cơ chế Kiểm tra Toàn vẹn} \\
@@ -650,6 +687,7 @@ Nhằm đảm bảo khả năng tự giám sát độ sống của toàn bộ c�
 \hline
 \endfoot
 \hline
+\caption{Cấu trúc bản ghi sự cố (\texttt{elevator\_blackbox\_rec\_t}, bước 32-Byte) trên \texttt{AT24C512 EEPROM}}\label{tab:eeprom_layout}\\
 \endlastfoot
 \texttt{Byte +0..+3} & \texttt{seq} & \texttt{uint32\_t} & Số thứ tự bản ghi tăng dần đơn điệu dùng để khôi phục thứ tự vòng đệm. \\
 \hline
